@@ -7,7 +7,7 @@
 **Email:** shriyashsahu2006@gmail.com
 **Phone:** +91-7974749890
 **GitHub:** https://github.com/shriyash2006
-**LinkedIn:** https://www.linkedin.com/in/shriyash-sahu/
+**LinkedIn:** https://www.linkedin.com/in/shriyash-sahu-223157271/
 **Resume:** /resume/shriyash-sahu-resume.pdf
 
 ## Bio

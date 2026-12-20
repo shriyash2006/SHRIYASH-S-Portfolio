@@ -1,4 +1,5 @@
 "use client";
+import {PortfolioSection} from "@/components/portfolio/portfolio-section"
 
 import * as React from "react";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -67,6 +68,7 @@ export default function ProjectsPage() {
           )}
         </div>
       </div>
+      <PortfolioSection archive />
       <Footer />
     </>
   );
