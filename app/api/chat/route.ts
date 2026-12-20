@@ -139,13 +139,32 @@ export async function POST(request: NextRequest) {
   }
   const clientMessages = validation.messages!;
 
+  const question = clientMessages[clientMessages.length - 1].content;
+  const answer = /study|education|university|college/i.test(question)
+    ? "Shriyash studies computer science at VIT Bhopal."
+    : /contact|reach|email|hire/i.test(question)
+      ? "Email Shriyash at " + siteConfig.email + "."
+      : /project|built|work/i.test(question)
+        ? "Shriyash built ScriptLyra for publishing articles and AI-BUDDY for campus learning. Explore the Projects page for more."
+        : /stack|skill|language/i.test(question)
+          ? "Shriyash uses TypeScript, React, Next.js and PostgreSQL. See Skills for the full list."
+          : "Try asking about projects, skills or contact details.";
+  if (
+    [
+      "What has he built?",
+      "What’s his tech stack?",
+      "How can I contact him?",
+    ].includes(question)
+  ) {
+    return new Response(answer, { headers: { "Cache-Control": "no-store" } });
+  }
   const systemPrompt = buildSystemPrompt();
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt },
     ...clientMessages,
   ];
 
-  // Abort after ~30s
+  // Abort after 30s
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30_000);
 
@@ -167,14 +186,6 @@ export async function POST(request: NextRequest) {
         if (!received) throw Error("Empty response");
         await writer.close();
       } catch {
-        const question = clientMessages[clientMessages.length - 1].content;
-        const answer = /contact|reach|email|hire/i.test(question)
-          ? "Email Shriyash at " + siteConfig.email + "."
-          : /project|built|work/i.test(question)
-            ? "Shriyash built ScriptLyra for publishing articles and AI-BUDDY for campus learning. Explore the Projects page for more."
-            : /stack|skill|language/i.test(question)
-              ? "Shriyash uses TypeScript, React, Next.js and PostgreSQL. See Skills for the full list."
-              : "Try asking about projects, skills or contact details.";
         await writer
           .write(encoder.encode("\nLive chat is unavailable. " + answer))
           .catch(() => {});
