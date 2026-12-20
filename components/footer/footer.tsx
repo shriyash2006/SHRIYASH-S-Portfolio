@@ -140,7 +140,7 @@ export function Footer() {
           <div className="flex items-center gap-4 text-[11px]">
             <span>BUILT WITH NEXT.JS 15 & TYPESCRIPT</span>
             <span>•</span>
-            <span>STRICT MONOCHROME</span>
+            <span>VIT BHOPAL · INDIA</span>
           </div>
         </div>
       </div>

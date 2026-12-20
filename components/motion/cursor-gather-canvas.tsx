@@ -165,29 +165,6 @@ export function CursorGatherCanvas() {
       context.stroke();
       context.restore();
 
-      // Technical crosshair and central node make the gathered point feel intentional.
-      context.save();
-      context.strokeStyle = foreground;
-      context.fillStyle = foreground;
-      context.lineWidth = 1;
-      context.globalAlpha = 0.42 * orbitVisibility;
-      context.beginPath();
-      context.arc(target.x, target.y, 8 + pulse * 0.25, 0, TAU);
-      context.moveTo(target.x - 19, target.y);
-      context.lineTo(target.x - 11, target.y);
-      context.moveTo(target.x + 11, target.y);
-      context.lineTo(target.x + 19, target.y);
-      context.moveTo(target.x, target.y - 19);
-      context.lineTo(target.x, target.y - 11);
-      context.moveTo(target.x, target.y + 11);
-      context.lineTo(target.x, target.y + 19);
-      context.stroke();
-      context.globalAlpha = 0.9 * orbitVisibility;
-      context.beginPath();
-      context.arc(target.x, target.y, 2.4, 0, TAU);
-      context.fill();
-      context.restore();
-
       // Small square nodes reinforce the portfolio's architectural language.
       [
         { x: target.x - 92, y: target.y + 5 },

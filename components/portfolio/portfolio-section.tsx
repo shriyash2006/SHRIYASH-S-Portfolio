@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Cover } from "./cover";
@@ -106,7 +107,7 @@ export function PortfolioSection({ archive = false }: { archive?: boolean }) {
             <h2>
               Case studies<span>.</span>
             </h2>
-            <a href="/projects">View archive ↗</a>
+            <Link href="/projects">View archive ↗</Link>
           </div>
           <div className="grid md:grid-cols-2 gap-6">
             {projects.slice(0, 2).map((project) => (
