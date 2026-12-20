@@ -2,13 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { GripHorizontal, ArrowUp, X } from "lucide-react";
 import { useFloatingChat } from "./use-floating-chat";
-function Orb() {
-  return (
-    <span aria-hidden className="chatOrb">
-      <span />
-    </span>
-  );
-}
+import { ParticleOrb, type Phase } from "./ParticleOrb";
 type Message = { role: "assistant" | "user"; content: string };
 export default function ChatWidget() {
   const [open, toggle] = useState(false);
@@ -18,6 +12,13 @@ export default function ChatWidget() {
   const [input, edit] = useState("");
   const [busy, loading] = useState(false);
   const [error, warn] = useState("");
+  const phase: Phase = busy
+    ? history.at(-1)?.role === "user"
+      ? "Thinking"
+      : "Replying"
+    : input.trim()
+      ? "Typing"
+      : "Ready";
   const log = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function ChatWidget() {
             toggle(true);
           }}
         >
-          <Orb />
+          <ParticleOrb phase={phase} />
         </button>
       )}
       {open && (
@@ -105,13 +106,13 @@ export default function ChatWidget() {
             if (e.key === "Escape") close();
           }}
         >
-          <div className="flex items-center gap-3 p-4 border-b">
+          <div className="flex items-center gap-3 px-5 py-3 border-b">
             <div className="chatHandle" {...handlers} title="Drag to move">
-              <Orb />
+              {history.length > 0 && <ParticleOrb phase={phase} />}
               <div className="flex-1">
                 <strong>Ask about Shriyash</strong>
                 <p className="text-xs text-muted-foreground">
-                  {busy ? "Responding…" : "Portfolio assistant"}
+                  {history.length ? phase : "Portfolio assistant"}
                 </p>
               </div>
               <GripHorizontal size={18} className="text-muted-foreground" />
@@ -121,23 +122,28 @@ export default function ChatWidget() {
             </button>
           </div>
           <div ref={log} role="log" className="flex-1 overflow-y-auto p-4">
-            <p className="bubble">
-              Hi! What would you like to know about Shriyash?
-            </p>
-            {!history.length &&
-              [
-                "What has he built?",
-                "What’s his tech stack?",
-                "How can I contact him?",
-              ].map((q) => (
-                <button
-                  className="block border px-4 py-3 mb-2 hover:bg-muted"
-                  key={q}
-                  onClick={() => send(q)}
-                >
-                  {q}
-                </button>
-              ))}
+            {!history.length && (
+              <div className="chatWelcome">
+                <ParticleOrb phase={phase} />
+                <span className="chatState">{phase}</span>
+                <h2>What would you like to know?</h2>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {[
+                    "What has he built?",
+                    "What’s his tech stack?",
+                    "How can I contact him?",
+                  ].map((q) => (
+                    <button
+                      key={q}
+                      className="border bg-card px-4 py-2 text-[13px] hover:border-blue-400 transition-colors"
+                      onClick={() => send(q)}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {history.map((m, i) => (
               <p className={"bubble " + m.role} key={i}>
                 {m.content}
@@ -149,7 +155,7 @@ export default function ChatWidget() {
             {error && <p role="alert">{error}</p>}
           </div>
           <form
-            className="flex gap-2 m-3 p-2 border rounded-full"
+            className="flex gap-2 m-3 p-2 border rounded-full bg-card focus-within:border-blue-400 transition-colors"
             onSubmit={(e) => {
               e.preventDefault();
               send(input);

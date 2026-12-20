@@ -544,84 +544,56 @@ header a {
   outline-offset: 4px;
 }
 .chatOrb {
-  display: block;
-  position: relative;
   width: 64px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 42% 78%, #404859, transparent 53%),
-    linear-gradient(#211e1c, #080911 49%, #11131c);
+  height: 64px;
+  pointer-events: none;
+}
+.chatButton {
+  background: radial-gradient(circle at 40% 28%, #26305c, #090e24 78%);
   box-shadow:
-    inset 1px 1px 3px #ffe5caac,
-    inset -1px -1px 3px #89caffb3,
-    0 5px 25px #2568ef40;
+    inset 0 0 0 1px #adcaff55,
+    0 6px 23px #2457e54d;
 }
 .chatHandle .chatOrb {
-  width: 42px;
+  width: 44px;
+  height: 44px;
 }
-.chatOrb::before,
-.chatOrb::after,
-.chatOrb span {
-  content: "";
-  position: absolute;
-  inset: 44% -14%;
-  border-radius: 50%;
-  background: linear-gradient(
-    90deg,
-    #a0daff,
-    #56caff 23%,
-    #fff 42%,
-    #ffeb86 54%,
-    #ff9641 68%,
-    #669fff 90%
-  );
-  transform: rotate(7deg);
+.chatWelcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 100%;
+  gap: 12px;
 }
-.chatOrb::before {
-  filter: blur(5px);
-  inset: 39% -8%;
-  opacity: 0.9;
+.chatWelcome .chatOrb {
+  width: clamp(82px, 21dvh, 146px);
+  height: auto;
+  filter: drop-shadow(0 8px 20px #466aff40);
 }
-.chatOrb::after {
-  inset: 48% -8%;
-  filter: blur(0.6px);
-  box-shadow:
-    0 -2px 5px #ffad47,
-    0 3px 6px #278fff;
+.chatWelcome h2 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  max-width: 230px;
+  margin-bottom: 6px;
 }
-.chatOrb span {
-  filter: blur(2px);
-  transform: rotate(-6deg);
-  opacity: 0.7;
+.chatState {
+  font-size: 12px;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 9%, transparent);
+  padding: 4px 14px;
+  border-radius: 99px;
+}
+.chat [role="log"] {
+  background: radial-gradient(ellipse at 50% 28%, #588bff14, transparent 72%);
+  overscroll-behavior: contain;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .chatOrb::after,
-  .chatOrb::before,
-  .chatOrb span {
-    animation: voice-wave 3.8s ease-in-out infinite alternate;
-  }
-  .chatOrb span {
-    animation-direction: alternate-reverse;
-    animation-delay: -1s;
-  }
-  .chatButton:hover .chatOrb::after,
-  [data-busy="true"] .chatOrb *,
-  [data-busy="true"] .chatOrb::before,
-  [data-busy="true"] .chatOrb::after {
-    animation-duration: 0.65s;
-  }
   .chat {
     animation: chat-enter 0.24s ease-out;
-  }
-  @keyframes voice-wave {
-    from {
-      transform: translateY(-30%) rotate(-7deg) scaleY(0.8);
-    }
-    to {
-      transform: translateY(25%) rotate(9deg) scaleY(1.4);
-    }
   }
   @keyframes chat-enter {
     from {
