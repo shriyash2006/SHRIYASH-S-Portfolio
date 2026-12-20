@@ -1,4 +1,5 @@
 "use client";
+import { PointerLight } from "@/components/motion/pointer-light";
 
 import * as React from "react";
 
@@ -111,6 +112,7 @@ export function MotionLayer() {
 
   return (
     <>
+      <PointerLight />
       <div className="scroll-progress" aria-hidden="true" />
 
       <aside className="scroll-rail" aria-hidden="true">

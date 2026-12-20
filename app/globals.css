@@ -346,7 +346,7 @@ header a {
   isolation: isolate;
   background:
     radial-gradient(
-      430px circle at var(--x, 66%) var(--y, 38%),
+      560px 360px at 66% 38%,
       #ffffffdf,
       transparent
     ),
@@ -358,7 +358,7 @@ header a {
 .dark .intro {
   background:
     radial-gradient(
-      460px circle at var(--x, 68%) var(--y, 44%),
+      560px 360px at 68% 44%,
       #25538b,
       transparent
     ),
@@ -573,4 +573,53 @@ header a {
   .tile:is(:hover,:focus-visible,:active) .vibration {animation:haptic-pulse .25s ease-in-out 3}
   .tile:is(:hover,:focus-visible,:active) .sync-arrows {transform:rotate(180deg)}
   @keyframes haptic-pulse {50%{transform:scaleX(1.14)}}
+}
+
+/* A soft moving wash reveals a slower layer of fine dots. */
+.pointer-light {
+  display: none;
+}
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pointer-light {
+    --wash: #5aa6ff24;
+    --mist: #a48aff19;
+    --grain: #2769bc55;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 420ms ease;
+  }
+  .dark .pointer-light {
+    --wash: #438fff30;
+    --mist: #987bff1c;
+    --grain: #9dccff65;
+  }
+  .intro > .pointer-light {
+    position: absolute;
+  }
+  .pointer-light[data-active] {
+    opacity: 1;
+  }
+  .pointer-light > div {
+    width: 880px;
+    height: 620px;
+    transform: translate3d(calc(var(--px, 0px) - 50%), calc(var(--py, 0px) - 50%), 0);
+    transition: transform 240ms cubic-bezier(.2,.7,.25,1);
+    background:
+      radial-gradient(ellipse 43% 45% at 45% 48%, var(--wash), transparent),
+      radial-gradient(ellipse 35% 36% at 63% 56%, var(--mist), transparent);
+  }
+  .pointer-light > div::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, var(--grain) .9px, transparent 1.2px) 0 0 / 19px 19px;
+    background-position: calc(440px - var(--px) + var(--drift-x)) calc(310px - var(--py) + var(--drift-y));
+    transition: background-position 240ms cubic-bezier(.2,.7,.25,1);
+    mask-image: radial-gradient(ellipse 32% 32%, black, transparent);
+  }
 }

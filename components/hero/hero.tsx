@@ -1,22 +1,12 @@
 "use client";
+import { PointerLight } from "@/components/motion/pointer-light";
 import Image from "next/image";
 import { siteConfig } from "@/lib/site-config";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 export function Hero() {
   return (
-    <section
-      className="intro"
-      onPointerMove={(e) => {
-        if (
-          e.pointerType !== "mouse" ||
-          matchMedia("(prefers-reduced-motion: reduce)").matches
-        )
-          return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty("--x", e.clientX - rect.left + "px");
-        e.currentTarget.style.setProperty("--y", e.clientY - rect.top + "px");
-      }}
-    >
+    <section className="intro">
+      <PointerLight local />
       <div className="bio">
         <p className="eyebrow">Full-stack developer · India</p>
         <h1>
