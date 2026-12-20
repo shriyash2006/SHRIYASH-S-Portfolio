@@ -1,7 +1,7 @@
 "use client";
+import { PointerLight } from "@/components/motion/pointer-light";
 
 import * as React from "react";
-import { CursorGatherCanvas } from "@/components/motion/cursor-gather-canvas";
 
 const revealSelector = "main > section, [data-reveal]";
 
@@ -112,7 +112,7 @@ export function MotionLayer() {
 
   return (
     <>
-      <CursorGatherCanvas />
+      <PointerLight />
       <div className="scroll-progress" aria-hidden="true" />
 
       <aside className="scroll-rail" aria-hidden="true">

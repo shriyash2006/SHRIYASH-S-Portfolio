@@ -1,10 +1,14 @@
 import { SectionHeading } from "@/components/ui/section-heading";
-import { Badge } from "@/components/ui/badge";
+import { SkillIcon } from "./skill-icon";
 import { skillCategories } from "@/content/skills";
 
 export function SkillsSection() {
   return (
-    <section id="skills" className="py-20 md:py-28 border-b border-border" suppressHydrationWarning>
+    <section
+      id="skills"
+      className="py-20 md:py-28 border-b border-border"
+      suppressHydrationWarning
+    >
       <div className="max-w-container mx-auto px-5 sm:px-8 md:px-12 lg:px-16">
         <SectionHeading
           number="06"
@@ -14,11 +18,11 @@ export function SkillsSection() {
         />
 
         {/* Categorized Skills Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-8">
           {skillCategories.map((group, idx) => (
             <div
               key={group.key}
-              className="border border-border bg-card p-6 sm:p-8 flex flex-col justify-between hover:border-foreground/60 transition-colors"
+              className="border border-border bg-card p-6 sm:p-8 flex flex-col justify-start min-w-0 hover:border-foreground/60 transition-colors"
             >
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-border text-xs font-mono">
@@ -34,13 +38,14 @@ export function SkillsSection() {
               </div>
 
               {/* Skill Items */}
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-border/40">
+              <div className="flex flex-wrap gap-2 pt-4 border-t border-border/40">
                 {group.skills.map((skill) => (
                   <span
                     key={skill}
-                    className="inline-flex items-center text-xs font-mono px-3 py-1.5 border border-border bg-foreground/[0.02] text-foreground hover:bg-foreground hover:text-background transition-colors"
+                    className="group inline-flex max-w-full items-center gap-2 rounded-full text-xs font-medium px-3 py-2 border border-border bg-background hover:border-foreground/30 transition-colors"
                   >
-                    {skill}
+                    <SkillIcon name={skill} />
+                    <span>{skill}</span>
                   </span>
                 ))}
               </div>
@@ -50,8 +55,13 @@ export function SkillsSection() {
 
         {/* Rigor note without fake percentages */}
         <div className="mt-12 p-6 border border-border/70 bg-foreground/[0.015] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono text-muted-foreground">
-          <span>* EVALUATED THROUGH PRODUCTION PROJECTS, HACKATHON PROTOCOLS, AND GITHUB COMMITS</span>
-          <span className="text-foreground uppercase tracking-widest font-semibold">NO ARBITRARY PERCENTAGES</span>
+          <span>
+            * EVALUATED THROUGH PRODUCTION PROJECTS, HACKATHON PROTOCOLS, AND
+            GITHUB COMMITS
+          </span>
+          <span className="text-foreground uppercase tracking-widest font-semibold">
+            NO ARBITRARY PERCENTAGES
+          </span>
         </div>
       </div>
     </section>
