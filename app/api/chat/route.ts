@@ -140,8 +140,8 @@ export async function POST(request: NextRequest) {
   const clientMessages = validation.messages!;
 
   const question = clientMessages[clientMessages.length - 1].content;
-  const answer = /study|education|university|college/i.test(question)
-    ? "Shriyash studies computer science at VIT Bhopal."
+  const answer = /study|degree|education|university|college/i.test(question)
+    ? "Shriyash is pursuing a B.Tech in Computer Science and Engineering at VIT Bhopal."
     : /contact|reach|email|hire/i.test(question)
       ? "Email Shriyash at " + siteConfig.email + "."
       : /project|built|work/i.test(question)
@@ -149,14 +149,27 @@ export async function POST(request: NextRequest) {
         : /stack|skill|language/i.test(question)
           ? "Shriyash uses TypeScript, React, Next.js and PostgreSQL. See Skills for the full list."
           : "Try asking about projects, skills or contact details.";
-  if (
-    [
-      "What has he built?",
-      "What’s his tech stack?",
-      "How can I contact him?",
-    ].includes(question)
-  ) {
-    return new Response(answer, { headers: { "Cache-Control": "no-store" } });
+  const normalized = question
+    .trim()
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .replace(/[?.!]+$/, "");
+  const quickReplies: Record<string, string> = {
+    "who is shriyash":
+      "Shriyash Sahu is a computer science student at VIT Bhopal who builds full-stack applications and AI tools.",
+    "who is shriyash sahu": siteConfig.roleDescription,
+    github: siteConfig.github,
+    linkedin: siteConfig.linkedin,
+    resume: siteConfig.siteUrl + siteConfig.resumePdf,
+  };
+  const direct =
+    /^(?:what has he built|what(?:'s| is) his tech stack|how can i contact him|where does (?:he|shriyash) study|what degree is (?:he|shriyash) studying|what is his email|skills|projects|education|contact)$/.test(
+      normalized,
+    );
+  if (direct || Object.hasOwn(quickReplies, normalized)) {
+    return new Response(direct ? answer : quickReplies[normalized], {
+      headers: { "Cache-Control": "no-store" },
+    });
   }
   const systemPrompt = buildSystemPrompt();
   const messages: ChatMessage[] = [
