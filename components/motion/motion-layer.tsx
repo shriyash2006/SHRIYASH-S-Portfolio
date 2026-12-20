@@ -3,24 +3,9 @@
 import * as React from "react";
 import { CursorGatherCanvas } from "@/components/motion/cursor-gather-canvas";
 
-const interactiveSelector = "a, button, [role='button'], [data-cursor]";
 const revealSelector = "main > section, [data-reveal]";
 
-function getInteractiveElement(target: EventTarget | null) {
-  if (!(target instanceof Element)) return null;
-  return target.closest<HTMLElement>(interactiveSelector);
-}
-
-function getCursorLabel(element: HTMLElement) {
-  const explicitLabel = element.dataset.cursor;
-  if (explicitLabel) return explicitLabel.toUpperCase();
-  return element.tagName === "BUTTON" ? "CLICK" : "OPEN";
-}
-
 export function MotionLayer() {
-  const cursorRef = React.useRef<HTMLDivElement>(null);
-  const cursorDotRef = React.useRef<HTMLDivElement>(null);
-  const cursorLabelRef = React.useRef<HTMLSpanElement>(null);
   const progressLabelRef = React.useRef<HTMLSpanElement>(null);
 
   React.useEffect(() => {
@@ -125,78 +110,6 @@ export function MotionLayer() {
     };
   }, []);
 
-  React.useEffect(() => {
-    const root = document.documentElement;
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const finePointer = window.matchMedia("(pointer: fine) and (hover: hover)").matches;
-    const cursor = cursorRef.current;
-    const cursorDot = cursorDotRef.current;
-    const cursorLabel = cursorLabelRef.current;
-
-    if (prefersReducedMotion || !finePointer || !cursor || !cursorDot || !cursorLabel) return;
-
-    root.classList.add("has-custom-cursor");
-
-    let targetX = window.innerWidth / 2;
-    let targetY = window.innerHeight / 2;
-    let currentX = targetX;
-    let currentY = targetY;
-    let frame = 0;
-
-    const animateCursor = () => {
-      currentX += (targetX - currentX) * 0.16;
-      currentY += (targetY - currentY) * 0.16;
-      cursor.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) translate(-50%, -50%)`;
-      cursorDot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
-      frame = window.requestAnimationFrame(animateCursor);
-    };
-
-    const setCursorVisibility = (visible: boolean) => {
-      cursor.dataset.visible = visible ? "true" : "false";
-      cursorDot.dataset.visible = visible ? "true" : "false";
-    };
-
-    const handlePointerMove = (event: PointerEvent) => {
-      targetX = event.clientX;
-      targetY = event.clientY;
-      setCursorVisibility(true);
-    };
-
-    const handlePointerOver = (event: PointerEvent) => {
-      const interactive = getInteractiveElement(event.target);
-      if (!interactive) return;
-      cursor.dataset.active = "true";
-      cursorLabel.textContent = getCursorLabel(interactive);
-    };
-
-    const handlePointerOut = (event: PointerEvent) => {
-      const currentInteractive = getInteractiveElement(event.target);
-      const nextInteractive = getInteractiveElement(event.relatedTarget);
-      if (!currentInteractive || currentInteractive === nextInteractive) return;
-      cursor.dataset.active = "false";
-      cursorLabel.textContent = "";
-    };
-
-    const handlePointerLeave = () => setCursorVisibility(false);
-
-    frame = window.requestAnimationFrame(animateCursor);
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("pointerover", handlePointerOver, { passive: true });
-    window.addEventListener("pointerout", handlePointerOut, { passive: true });
-    window.addEventListener("blur", handlePointerLeave);
-    document.documentElement.addEventListener("mouseleave", handlePointerLeave);
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerover", handlePointerOver);
-      window.removeEventListener("pointerout", handlePointerOut);
-      window.removeEventListener("blur", handlePointerLeave);
-      document.documentElement.removeEventListener("mouseleave", handlePointerLeave);
-      root.classList.remove("has-custom-cursor");
-    };
-  }, []);
-
   return (
     <>
       <CursorGatherCanvas />
@@ -212,10 +125,6 @@ export function MotionLayer() {
         </span>
       </aside>
 
-      <div ref={cursorRef} className="cursor-follower" data-active="false" data-visible="false" aria-hidden="true">
-        <span ref={cursorLabelRef} className="cursor-follower__label" />
-      </div>
-      <div ref={cursorDotRef} className="cursor-follower__dot" data-visible="false" aria-hidden="true" />
     </>
   );
 }

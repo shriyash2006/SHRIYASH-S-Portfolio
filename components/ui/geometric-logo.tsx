@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -26,24 +25,7 @@ export function GeometricLogo({
       style={{ width: size, height: size }}
       title="SHRIYASH SAHU — Interlocking SS Emblem"
     >
-      {/* Light theme logo: Black mark on white */}
-      <Image
-        src="/logo/ss-logo-light.png"
-        alt="SS Logo"
-        width={size}
-        height={size}
-        priority={priority}
-        className="block dark:hidden object-contain w-full h-full p-0.5"
-      />
-      {/* Dark theme logo: White mark on black */}
-      <Image
-        src="/logo/ss-logo-dark.png"
-        alt="SS Logo"
-        width={size}
-        height={size}
-        priority={priority}
-        className="hidden dark:block object-contain w-full h-full p-0.5"
-      />
+      <strong className="tracking-tighter">SS</strong>
     </div>
   );
 

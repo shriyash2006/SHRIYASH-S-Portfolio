@@ -12,7 +12,7 @@ export const siteConfig: SiteConfig = {
   email: "shriyashsahu2006@gmail.com",
   phone: "+91-7974749890",
   github: "https://github.com/shriyash2006",
-  linkedin: "https://www.linkedin.com/in/shriyash-sahu/",
+  linkedin: "https://www.linkedin.com/in/shriyash-sahu-223157271/",
   resumePdf: "/resume/shriyash-sahu-resume.pdf",
   resumePng: "/resume/shriyash-sahu-resume.png",
   metaDescription:
@@ -38,7 +38,7 @@ export const socialLinks = [
   {
     name: "LinkedIn",
     url: siteConfig.linkedin,
-    label: "linkedin.com/in/shriyash-sahu",
+    label: "linkedin.com/in/shriyash-sahu-223157271",
   },
   {
     name: "Email",

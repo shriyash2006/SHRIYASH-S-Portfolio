@@ -13,8 +13,8 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <AboutPreview />
       <PortfolioSection />
+      <AboutPreview />
       <ServicesSection />
       <ExperienceSection />
       <LeadershipSection />

@@ -1,221 +1,154 @@
-// components/chatbot/ChatWidget.tsx
 "use client";
-
-import { useState, useRef, useEffect, KeyboardEvent } from "react";
-import { MessageSquare, X, Send } from "lucide-react";
-
-interface Message {
-  role: "assistant" | "user";
-  content: string;
-}
-
-const SUGGESTIONS = [
-  "What projects has he built?",
-  "What's his tech stack?",
-  "Tell me about his hackathon wins",
-  "How can I contact him?",
-];
-
+import { useEffect, useRef, useState } from "react";
+import { MessageCircle, ArrowUp, X } from "lucide-react";
+type Message = { role: "assistant" | "user"; content: string };
 export default function ChatWidget() {
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
-
-  // Auto‑scroll to bottom when messages change
+  const [open, toggle] = useState(false);
+  const [history, set] = useState<Message[]>([]);
+  const [input, edit] = useState("");
+  const [busy, loading] = useState(false);
+  const [error, warn] = useState("");
+  const log = useRef<HTMLDivElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  // Focus input when opened
-  useEffect(() => {
-    if (open) {
-      textareaRef.current?.focus();
-    }
-  }, [open]);
-
-  const handleToggle = () => setOpen((prev) => !prev);
-
-  const handleSubmit = async () => {
-    if (!input.trim() || loading) return;
-    const userMsg = input.trim();
-    setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
-    setInput("");
-    setLoading(true);
-    setError(null);
-
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [open, history, error]);
+  function close() {
+    toggle(false);
+    launcher.current?.focus();
+  }
+  async function send(text: string) {
+    if (busy || !text.trim()) return;
+    const next: Message[] = [
+      ...history,
+      { role: "user", content: text.trim() },
+    ];
+    set(next);
+    edit("");
+    loading(true);
+    warn("");
     try {
-      const response = await fetch("/api/chat", {
+      const messages = next
+        .slice(-5)
+        .map((m) => ({ ...m, content: m.content.slice(0, 500) }));
+      const result = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [{ role: "user", content: userMsg }] }),
+        body: JSON.stringify({ messages }),
+        signal: AbortSignal.timeout(35000),
       });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error || `Unexpected error ${response.status}`);
+      if (!result.ok || !result.body)
+        throw Error(
+          result.status === 429
+            ? "Too many questions. Please try again in 10 minutes."
+            : "Unable to connect. Please try again.",
+        );
+      const reader = result.body
+        .pipeThrough(new TextDecoderStream())
+        .getReader();
+      let content = "";
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        content += chunk.value;
+        set([...next, { role: "assistant", content }]);
       }
-
-      // Stream response text
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let done = false;
-      let value: Uint8Array | undefined;
-      let assistantContent = "";
-
-      // Push a placeholder assistant message that will be updated
-      setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
-
-      while (!done) {
-        const result = await reader?.read();
-        if (!result) break;
-        ({ done, value } = result);
-        if (value) {
-          const chunk = decoder.decode(value, { stream: true });
-          assistantContent += chunk;
-          // Update last assistant message (the placeholder we just pushed)
-          setMessages((prev) => {
-            const updated = [...prev];
-            updated[updated.length - 1] = { role: "assistant", content: assistantContent };
-            return updated;
-          });
-        }
-      }
-
-      // If the streamed response contains an error marker, surface it
-      if (assistantContent.includes("[ERROR]")) {
-        setMessages((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1] = {
-            role: "assistant",
-            content: "Sorry, the assistant is temporarily unavailable. Please try again in a moment.",
-          };
-          return updated;
-        });
-      }
-    } catch (e: any) {
-      setError(e.message ?? "An error occurred while contacting the assistant.");
-      // Remove the placeholder assistant message on error
-      setMessages((prev) => prev.filter((m) => !(m.role === "assistant" && m.content === "")));
+      if (!content.trim()) throw Error("No response. Please try again.");
+    } catch (e) {
+      set(history);
+      edit(text);
+      warn(e instanceof Error ? e.message : "Please try again.");
     } finally {
-      setLoading(false);
+      loading(false);
     }
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      void handleSubmit();
-    }
-  };
-
-  const handleSuggestionClick = (text: string) => {
-    setInput(text);
-    textareaRef.current?.focus();
-  };
-
+  }
   return (
     <>
-      {/* Floating button */}
       <button
-        onClick={handleToggle}
-        aria-label={open ? "Close chat" : "Open chat"}
-        className="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-foreground bg-foreground text-background shadow-lg transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-foreground"
+        ref={launcher}
+        className="chatButton"
+        aria-label="Chat with Shriyash’s assistant"
+        aria-expanded={open}
+        onClick={() => toggle(!open)}
       >
-        {open ? <X className="h-5 w-5" /> : <MessageSquare className="h-5 w-5" />}
+        {open ? <X /> : <MessageCircle />}
       </button>
-
-      {/* Chat panel */}
       {open && (
-        <div
-          className="fixed bottom-20 right-4 z-30 w-80 max-w-sm rounded-lg border border-foreground bg-background shadow-xl transition-transform duration-300 ease-in-out"
-          style={{ maxHeight: "80vh" }}
+        <aside
+          className="chat"
+          aria-label="Portfolio assistant"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") close();
+          }}
         >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-foreground/20 p-3">
-            <h2 className="text-sm font-medium uppercase text-foreground">Ask about Shriyash</h2>
-            <button
-              onClick={handleToggle}
-              aria-label="Close chat"
-              className="text-foreground hover:text-foreground/70"
-            >
-              <X className="h-4 w-4" />
+          <div className="flex items-center gap-3 p-4 border-b">
+            <div className="rounded-full bg-blue-600 text-white p-3">
+              <MessageCircle size={18} />
+            </div>
+            <div className="flex-1">
+              <strong>Ask about Shriyash</strong>
+              <p className="text-xs text-muted-foreground">
+                Portfolio assistant
+              </p>
+            </div>
+            <button className="p-2" aria-label="Close chat" onClick={close}>
+              <X size={20} />
             </button>
           </div>
-
-          {/* Message list */}
-          <div className="flex flex-col gap-2 overflow-y-auto p-3" aria-live="polite">
-            {messages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`flex ${msg.role === "assistant" ? "justify-start" : "justify-end"}`}
-              >
-                <div
-                  className={`max-w-xs rounded-md p-2 text-sm ${msg.role === "assistant" ? "bg-foreground text-background" : "bg-background text-foreground border border-foreground"}`}
-                >
-                  {msg.content}
-                </div>
-              </div>
-            ))}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="rounded-md bg-foreground text-background p-2 text-sm animate-pulse">
-                  ...
-                </div>
-              </div>
-            )}
-            {error && (
-              <div className="flex justify-start">
-                <div className="rounded-md bg-red-600 text-background p-2 text-sm">
-                  {error}
-                </div>
-              </div>
-            )}
-            <div ref={bottomRef} />
-          </div>
-
-          {/* Suggestion chips (only when no messages yet) */}
-          {messages.length === 0 && !loading && (
-            <div className="flex flex-wrap gap-2 p-3">
-              {SUGGESTIONS.map((s) => (
+          <div ref={log} role="log" className="flex-1 overflow-y-auto p-4">
+            <p className="bubble">
+              Hi! What would you like to know about Shriyash?
+            </p>
+            {!history.length &&
+              [
+                "What has he built?",
+                "What’s his tech stack?",
+                "How can I contact him?",
+              ].map((q) => (
                 <button
-                  key={s}
-                  onClick={() => handleSuggestionClick(s)}
-                  className="rounded-full border border-foreground px-3 py-1 text-xs uppercase text-foreground hover:bg-foreground hover:text-background transition"
+                  className="block border px-4 py-3 mb-2 hover:bg-muted"
+                  key={q}
+                  onClick={() => send(q)}
                 >
-                  {s}
+                  {q}
                 </button>
               ))}
-            </div>
-          )}
-
-          {/* Input area */}
-          <div className="border-t border-foreground/20 p-3">
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={input}
-              onChange={(e) => setInput(e.target.value.slice(0, 500))}
-              onKeyDown={handleKeyDown}
-              disabled={loading}
-              placeholder="Type a message…"
-              className="w-full resize-none rounded border border-foreground bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground"
-            />
-            <div className="mt-2 flex items-center justify-between text-xs text-foreground/60">
-              <span>{input.length}/500</span>
-              <button
-                onClick={handleSubmit}
-                disabled={loading || input.trim() === ""}
-                className="flex items-center gap-1 rounded bg-foreground px-3 py-1 text-background disabled:opacity-50"
-              >
-                Send <Send className="h-3 w-3" />
-              </button>
-            </div>
+            {history.map((m, i) => (
+              <p className={"bubble " + m.role} key={i}>
+                {m.content}
+              </p>
+            ))}
+            {busy && history.at(-1)?.role === "user" && (
+              <p role="status">Thinking…</p>
+            )}
+            {error && <p role="alert">{error}</p>}
           </div>
-        </div>
+          <form
+            className="flex gap-2 m-3 p-2 border rounded-full"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(input);
+            }}
+          >
+            <input
+              autoFocus
+              readOnly={busy}
+              maxLength={500}
+              aria-label="Question"
+              placeholder="Ask a question…"
+              className="bg-transparent min-w-0 flex-1 px-3 text-base"
+              value={input}
+              onChange={(e) => edit(e.target.value)}
+            />
+            <button
+              aria-label="Send"
+              disabled={!input.trim() || busy}
+              className="p-2 rounded-full bg-blue-600 text-white disabled:opacity-50"
+            >
+              <ArrowUp />
+            </button>
+          </form>
+        </aside>
       )}
     </>
   );
