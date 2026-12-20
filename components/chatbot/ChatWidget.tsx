@@ -1,9 +1,19 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, ArrowUp, X } from "lucide-react";
+import { GripHorizontal, ArrowUp, X } from "lucide-react";
+import { useFloatingChat } from "./use-floating-chat";
+function Orb() {
+  return (
+    <span aria-hidden className="chatOrb">
+      <span />
+    </span>
+  );
+}
 type Message = { role: "assistant" | "user"; content: string };
 export default function ChatWidget() {
   const [open, toggle] = useState(false);
+  const { dock, point, handlers, moved, togglePosition } =
+    useFloatingChat(open);
   const [history, set] = useState<Message[]>([]);
   const [input, edit] = useState("");
   const [busy, loading] = useState(false);
@@ -14,8 +24,9 @@ export default function ChatWidget() {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [open, history, error]);
   function close() {
+    togglePosition();
     toggle(false);
-    launcher.current?.focus();
+    requestAnimationFrame(() => launcher.current?.focus());
   }
   async function send(text: string) {
     if (busy || !text.trim()) return;
@@ -63,16 +74,29 @@ export default function ChatWidget() {
     }
   }
   return (
-    <>
-      <button
-        ref={launcher}
-        className="chatButton"
-        aria-label="Chat with Shriyash’s assistant"
-        aria-expanded={open}
-        onClick={() => toggle(!open)}
-      >
-        {open ? <X /> : <MessageCircle />}
-      </button>
+    <div
+      ref={dock}
+      className="chatDock"
+      data-busy={busy}
+      style={point ? { ...point, right: "auto", bottom: "auto" } : undefined}
+    >
+      {!open && (
+        <button
+          {...handlers}
+          title="Tap to chat · Drag to move"
+          ref={launcher}
+          className="chatButton"
+          aria-label="Chat with Shriyash’s assistant"
+          aria-expanded={open}
+          onClick={(e) => {
+            if (e.detail && moved.current) return;
+            togglePosition();
+            toggle(true);
+          }}
+        >
+          <Orb />
+        </button>
+      )}
       {open && (
         <aside
           className="chat"
@@ -82,14 +106,15 @@ export default function ChatWidget() {
           }}
         >
           <div className="flex items-center gap-3 p-4 border-b">
-            <div className="rounded-full bg-blue-600 text-white p-3">
-              <MessageCircle size={18} />
-            </div>
-            <div className="flex-1">
-              <strong>Ask about Shriyash</strong>
-              <p className="text-xs text-muted-foreground">
-                Portfolio assistant
-              </p>
+            <div className="chatHandle" {...handlers} title="Drag to move">
+              <Orb />
+              <div className="flex-1">
+                <strong>Ask about Shriyash</strong>
+                <p className="text-xs text-muted-foreground">
+                  {busy ? "Responding…" : "Portfolio assistant"}
+                </p>
+              </div>
+              <GripHorizontal size={18} className="text-muted-foreground" />
             </div>
             <button className="p-2" aria-label="Close chat" onClick={close}>
               <X size={20} />
@@ -150,6 +175,6 @@ export default function ChatWidget() {
           </form>
         </aside>
       )}
-    </>
+    </div>
   );
 }
