@@ -51,13 +51,13 @@ export function Navbar({ onOpenCommandMenu }: NavbarProps) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full transition-all duration-300",
+        "sticky top-3 z-40 w-full mast transition-all duration-300",
         scrolled
           ? "bg-background/85 backdrop-blur-md border-b border-border"
           : "bg-background/40 backdrop-blur-sm border-b border-border/40"
       )}
     >
-      <div className="max-w-container mx-auto px-5 sm:px-8 md:px-12 lg:px-16 h-18 sm:h-20 flex items-center justify-between">
+      <div className="max-w-container mx-auto px-5 sm:px-8 md:px-12 lg:px-16 h-16 flex items-center justify-between">
         {/* Left: Official Geometric SS Logo & Name */}
         <div className="flex items-center gap-4">
           <GeometricLogo size={36} priority />
@@ -77,7 +77,7 @@ export function Navbar({ onOpenCommandMenu }: NavbarProps) {
 
         {/* Center: Desktop Navigation */}
         <nav
-          className="hidden md:flex items-center gap-8 lg:gap-10 text-xs uppercase tracking-[0.18em]"
+          className="hidden xl:flex items-center gap-6 text-sm"
           aria-label="Main Navigation"
         >
           {navigationLinks.map((item) => {
@@ -106,7 +106,7 @@ export function Navbar({ onOpenCommandMenu }: NavbarProps) {
         </nav>
 
         {/* Right: Actions (Theme Toggle, Command, Resume, Contact) */}
-        <div className="hidden sm:flex items-center gap-3">
+        <div className="hidden xl:flex items-center gap-3">
 
 
           {/* Command Palette Trigger */}
@@ -160,7 +160,7 @@ export function Navbar({ onOpenCommandMenu }: NavbarProps) {
         </div>
 
         {/* Mobile controls */}
-        <div className="flex sm:hidden items-center gap-2">
+        <div className="flex xl:hidden items-center gap-2">
           <button
             onClick={toggleTheme}
             aria-label="Toggle monochrome color theme"
@@ -188,7 +188,7 @@ export function Navbar({ onOpenCommandMenu }: NavbarProps) {
 
       {/* Mobile Menu Overlay */}
       {mobileMenuOpen && (
-        <div className="sm:hidden border-b border-border bg-background/95 backdrop-blur-xl px-6 py-8 animate-in fade-in slide-in-from-top-4 duration-200">
+        <div className="xl:hidden border-b border-border bg-background/95 backdrop-blur-xl px-6 py-8 animate-in fade-in slide-in-from-top-4 duration-200">
           <nav className="flex flex-col gap-6 text-sm uppercase tracking-[0.2em]">
             <Link
               href="/"
