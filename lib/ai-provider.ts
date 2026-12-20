@@ -11,9 +11,8 @@ export interface ChatResponseChunk {
  * Sends a chat request to the Google Gemini REST API and streams the response.
  * Maps our internal ChatMessage format to Gemini's `contents` + `systemInstruction` format.
  */
-export async function* streamChat(messages: ChatMessage[]): AsyncGenerator<ChatResponseChunk> {
+export async function* streamChat(messages: ChatMessage[], signal: AbortSignal): AsyncGenerator<ChatResponseChunk> {
   const apiKey = process.env.GEMINI_API_KEY;
-  // Allow overriding the model via env; default to gemini-2.0-flash-latest
   const model = process.env.GEMINI_MODEL ?? 'gemini-3.8-flash';
 
   if (!apiKey) {
@@ -56,7 +55,7 @@ export async function* streamChat(messages: ChatMessage[]): AsyncGenerator<ChatR
 
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     response = await fetch(url, {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
