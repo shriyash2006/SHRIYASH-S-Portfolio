@@ -1,3 +1,4 @@
+import { BuildLogo } from "./build-logo";
 import {
   Keyboard,
   ChartColumn,
@@ -37,7 +38,7 @@ export function Cover({ name }: { name: string }) {
       className="cover"
       style={{ backgroundColor: "hsl(" + hue + " 68% 48%)" }}
     >
-      <Icon size={68} strokeWidth={1.3} />
+      <BuildLogo name={name} fallback={<Icon size={68} strokeWidth={1.3} />} />
     </div>
   );
 }
