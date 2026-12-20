@@ -5,6 +5,7 @@ import { streamChat } from "../lib/ai-provider.ts";
 
 test("Meta streams split events and falls back during billing outages", async (t) => {
   const original = {
+    GROQ_API_KEY: process.env.GROQ_API_KEY,
     MODEL_API_KEY: process.env.MODEL_API_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   };
@@ -14,6 +15,7 @@ test("Meta streams split events and falls back during billing outages", async (t
       else process.env[name] = value;
     }
   });
+  delete process.env.GROQ_API_KEY;
   process.env.MODEL_API_KEY = "test-meta";
   process.env.GEMINI_API_KEY = "test-fallback";
   let available = true;
@@ -59,4 +61,29 @@ test("Meta streams split events and falls back during billing outages", async (t
     "generativelanguage.googleapis.com",
     "generativelanguage.googleapis.com",
   ]);
+});
+
+test("Groq returns only answer text and skips backups when fast", async (t) => {
+  const old = process.env.GROQ_API_KEY;
+  t.after(() => {
+    if (old === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = old;
+  });
+  process.env.GROQ_API_KEY = "test-groq";
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push(new URL(url).host);
+    assert.equal(options.headers.Authorization, "Bearer test-groq");
+    return new Response(
+      'data: {"choices":[{"delta":{"reasoning":"hidden"}}]}\n\ndata: {"choices":[{"delta":{"content":"Hi"}}]}\n\ndata: [DONE]\n\n',
+    );
+  });
+  let answer = "";
+  for await (const chunk of streamChat(
+    [{ role: "user", content: "Hi" }],
+    new AbortController().signal,
+  ))
+    answer += chunk.content;
+  assert.equal(answer, "Hi");
+  assert.deepEqual(calls, ["api.groq.com"]);
 });

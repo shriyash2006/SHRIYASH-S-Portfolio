@@ -125,21 +125,36 @@ async function* streamGemini(
   }
 }
 
-let retryMetaAt = 0;
+type Provider = "groq" | "meta" | "gemini";
+const retryAt: Record<Provider, number> = { groq: 0, meta: 0, gemini: 0 };
 
-async function* streamMeta(messages: ChatMessage[], signal: AbortSignal) {
-  const response = await fetch("https://api.meta.ai/v1/chat/completions", {
+async function* streamCompletion(
+  provider: "groq" | "meta",
+  messages: ChatMessage[],
+  signal: AbortSignal,
+) {
+  const groq = provider === "groq";
+  const endpoint = groq
+    ? "https://api.groq.com/openai/v1/chat/completions"
+    : "https://api.meta.ai/v1/chat/completions";
+  const key = groq ? process.env.GROQ_API_KEY : process.env.MODEL_API_KEY;
+  const response = await fetch(endpoint, {
     method: "POST",
     signal,
     redirect: "error",
     cache: "no-store",
     headers: {
-      Authorization: "Bearer " + process.env.MODEL_API_KEY,
+      Authorization: "Bearer " + key,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "muse-spark-1.3",
-      reasoning_effort: "minimal",
+      ...(groq
+        ? {
+            model: "openai/gpt-oss-20b",
+            reasoning_effort: "low",
+            include_reasoning: false,
+          }
+        : { model: "muse-spark-1.3", reasoning_effort: "minimal" }),
       messages,
       stream: true,
       max_completion_tokens: 500,
@@ -147,9 +162,9 @@ async function* streamMeta(messages: ChatMessage[], signal: AbortSignal) {
   });
   if (!response.ok || !response.body) {
     if ([401, 402, 403, 429].includes(response.status))
-      retryMetaAt = Date.now() + 60000;
+      retryAt[provider] = Date.now() + 60000;
     await response.body?.cancel();
-    throw new Error("Meta unavailable");
+    throw new Error("Provider unavailable");
   }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let pending = "";
@@ -165,7 +180,7 @@ async function* streamMeta(messages: ChatMessage[], signal: AbortSignal) {
         if (payload === "[DONE]") return;
         if (!payload) continue;
         const event = JSON.parse(payload);
-        if (event.error) throw new Error("Meta stream interrupted");
+        if (event.error) throw new Error("Provider stream interrupted");
         const content = event.choices?.[0]?.delta?.content;
         if (typeof content === "string" && content) yield { content };
       }
@@ -180,26 +195,62 @@ export async function* streamChat(
   messages: ChatMessage[],
   signal: AbortSignal,
 ) {
-  if (process.env.MODEL_API_KEY && Date.now() >= retryMetaAt) {
-    const deadline = new AbortController();
-    const timer = setTimeout(() => deadline.abort(), 5000);
-    let started = false;
+  const keys = {
+    groq: process.env.GROQ_API_KEY,
+    meta: process.env.MODEL_API_KEY,
+    gemini: process.env.GEMINI_API_KEY,
+  };
+  const providers = (Object.keys(keys) as Provider[]).filter(
+    (p) => keys[p] && Date.now() >= retryAt[p],
+  );
+  if (!providers.length) throw Error("No available provider");
+  // Give the preferred provider a head start. Start the next on failure or delay.
+  const controllers = providers.map(() => new AbortController());
+  const deadline = AbortSignal.timeout(9000);
+  const wake = providers.map(() => new AbortController());
+  async function first(provider: Provider, index: number) {
+    const controller = controllers[index];
+    const combined = AbortSignal.any([signal, controller.signal]);
+    if (index) {
+      const gate = AbortSignal.any([
+        combined,
+        wake[index].signal,
+        AbortSignal.timeout(index * 1200),
+      ]);
+      if (!gate.aborted)
+        await new Promise<void>((resolve) =>
+          gate.addEventListener("abort", () => resolve(), { once: true }),
+        );
+    }
+    combined.throwIfAborted();
+    const expire = () => controller.abort();
+    deadline.addEventListener("abort", expire, { once: true });
     try {
-      for await (const chunk of streamMeta(
-        messages,
-        AbortSignal.any([signal, deadline.signal]),
-      )) {
-        clearTimeout(timer);
-        started = true;
-        yield chunk;
+      const iterator =
+        provider === "gemini"
+          ? streamGemini(messages, combined)
+          : streamCompletion(provider, messages, combined);
+      while (true) {
+        const result = await iterator.next();
+        if (result.done) throw Error("Empty reply");
+        if (result.value.content.trim())
+          return { index, iterator, chunk: result.value };
       }
-      if (started) return;
     } catch (error) {
-      // Never splice two providers' answers together.
-      if (started || signal.aborted) throw error;
+      if (!combined.aborted) wake[index + 1]?.abort();
+      throw error;
     } finally {
-      clearTimeout(timer);
+      deadline.removeEventListener("abort", expire);
     }
   }
-  yield* streamGemini(messages, signal);
+  try {
+    const winner = await Promise.any(providers.map(first));
+    controllers.forEach((controller, index) => {
+      if (index !== winner.index) controller.abort();
+    });
+    yield winner.chunk;
+    yield* winner.iterator;
+  } finally {
+    controllers.forEach((c) => c.abort());
+  }
 }
