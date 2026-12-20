@@ -57,4 +57,29 @@ export const services: ServiceItem[] = [
     ],
     techStack: ["System Design", "Agile Sprints", "Git / GitHub", "Team Leadership"],
   },
+
+  {
+    number: "05",
+    title: "Forward Deployed Engineer",
+    shortDesc: "From customer workflows to working software",
+    longDesc: "I start by watching how a team gets a task done. If someone copies data between tools every day, I prototype an integration, try it with the people doing the work, and measure how much time it saves.",
+    capabilities: ["Map a workflow with end users", "Connect existing tools through APIs", "Test a pilot and refine it from feedback"],
+    techStack: ["Python", "TypeScript", "REST APIs", "SQL"],
+  },
+  {
+    number: "06",
+    title: "Agentic AI",
+    shortDesc: "AI assistants that use tools and check results",
+    longDesc: "I explore how an AI assistant can break a request into steps, look up relevant information, and use tools to complete a task. For actions like sending a message, I design a review step so the user stays in control.",
+    capabilities: ["Define tool inputs and outputs", "Retrieve context from documents", "Test how agents recover from failed steps"],
+    techStack: ["Python", "LLMs", "Tool calling", "Retrieval"],
+  },
+  {
+    number: "07",
+    title: "AWS Global Infrastructure",
+    shortDesc: "Regions, Availability Zones and edge delivery",
+    longDesc: "I study how to keep an application fast and available as its audience grows. I compare AWS Regions for latency and cost, plan for an Availability Zone outage, and explore which files to cache closer to users.",
+    capabilities: ["Compare regional deployment options", "Design for failover across zones", "Plan edge caching for static assets"],
+    techStack: ["Amazon EC2", "Amazon S3", "CloudFront", "Route 53"],
+  },
 ];
